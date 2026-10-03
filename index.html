@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Lower Bounds for Rectangling a Rectangle</title>
+	<style>
+		:root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #24292f; background: #fff; }
+		body { margin: 0; }
+		main { width: min(860px, calc(100% - 40px)); margin: 40px auto 72px; }
+		h1, h2 { border-bottom: 1px solid #d0d7de; padding-bottom: 8px; font-weight: 600; }
+		h1 { margin-top: 0; font-size: 2rem; }
+		h2 { margin-top: 36px; font-size: 1.45rem; }
+		h3 { margin-top: 28px; font-size: 1.1rem; }
+		p, li { font-size: 1rem; line-height: 1.6; }
+		ul { padding-left: 28px; }
+		a { color: #0969da; }
+		code { padding: 2px 5px; border-radius: 4px; background: #f6f8fa; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .9em; }
+		blockquote { margin: 20px 0; padding: 0 16px; color: #57606a; border-left: 4px solid #d0d7de; }
+		.meta { color: #57606a; }
+		.equation { margin: 20px 0; padding: 16px; overflow-x: auto; border: 1px solid #d0d7de; border-radius: 6px; background: #f6f8fa; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+		table { width: 100%; border-spacing: 0; border-collapse: collapse; margin: 18px 0; }
+		th, td { padding: 10px 12px; text-align: left; border: 1px solid #d0d7de; }
+		th { background: #f6f8fa; font-weight: 600; }
+		footer { margin-top: 48px; padding-top: 16px; color: #57606a; border-top: 1px solid #d0d7de; font-size: .9rem; }
+		@media (max-width: 600px) { main { width: min(100% - 28px, 860px); margin-top: 28px; } h1 { font-size: 1.65rem; } }
+	</style>
+</head>
+<body>
+	<main>
+		<h1>Lower Bounds for Rectangling a Rectangle</h1>
+		<p class="meta"><strong>Team Member:</strong> Ivy Lyra</p>
+
+		<h2>Description</h2>
+		<p>
+			The problem I am attempting to work on is finding whether there is a set of
+			<code>N</code> rectangles where <code>N &gt; 1</code>, all of the same area,
+			but with different perimeters that can fill a rectangle.
+		</p>
+		<p>
+			All perimeters must be rational numbers, as a solution using irrational
+			numbers has already been found.
+		</p>
+		<p>
+			I personally can only imagine one use for this problem, which is for
+			puzzle-making. A game I know, <em>Artisan of Glimmith</em>, has an engine
+			and ruleset that would lend well to this problem, should an answer exist.
+			I will be detailing the current irrational side-length solution and my
+			approaches to bounding the rational lengths.
+		</p>
+
+		<h2>The Problem</h2>
+		<p>For rectangles with side lengths <code>a<sub>i</sub></code> and <code>b<sub>i</sub></code>, the requirements are:</p>
+		<ul>
+			<li>Every rectangle has the same area.</li>
+			<li>Every rectangle has a different perimeter.</li>
+			<li>All side lengths and perimeters are rational numbers.</li>
+			<li>The rectangles tile one larger rectangle without gaps or overlaps.</li>
+		</ul>
+		<blockquote>
+			Any valid solution can be scaled infinitely, as long as it is scaled by the
+			same factor in both axes.
+		</blockquote>
+
+		<h2>References</h2>
+		<p>There are not many references, as this appears to be an open problem with little work done on it. These are the sources that address the problem or establish relevant bounds:</p>
+		<ol>
+			<li><a href="https://nandacumar.blogspot.com/2012/02/packing-rectangles.html" target="_blank" rel="noreferrer">Packing Rectangles</a></li>
+			<li><a href="https://www.brand.site.co.il/riddles/201203a.html" target="_blank" rel="noreferrer">Rectangle dissection puzzle</a></li>
+			<li><a href="https://mathworld.wolfram.com/BlanchesDissection.html" target="_blank" rel="noreferrer">Blanche's Dissection</a></li>
+		</ol>
+
+		<h2>Timeline</h2>
+		<table>
+			<thead><tr><th>Weeks</th><th>Focus</th><th>Planned work</th></tr></thead>
+			<tbody>
+				<tr><td>5-6</td><td>Current bounds</td><td>Write up the known bounds, look deeper at Blanche's work, and potentially create a small visualizer that scales solutions to different sizes.</td></tr>
+				<tr><td>6-10</td><td>Lower bounds</td><td>Develop the constraints shown on the puzzle site and attempt to brute-force a solution with rational side lengths.</td></tr>
+				<tr><td>10-End</td><td>Write-up and tool</td><td>Document the work and create a tool that shows why certain parameter ranges cannot work within a chosen lower limit.</td></tr>
+			</tbody>
+		</table>
+		<footer>Lower Bounds for Rectangling a Rectangle · Ivy Lyra</footer>
+	</main>
+</body>
+</html>
