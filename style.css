@@ -16,4 +16,5 @@ table { width: 100%; border-spacing: 0; border-collapse: collapse; margin: 18px 
 th, td { padding: 10px 12px; text-align: left; border: 1px solid #d0d7de; }
 th { background: #f6f8fa; font-weight: 600; }
 footer { margin-top: 48px; padding-top: 16px; color: #57606a; border-top: 1px solid #d0d7de; font-size: .9rem; }
+#rect-display { width: 500px; max-width: 100%; min-height: 500px; border: 1px solid #d0d7de; }
 @media (max-width: 600px) { main { width: min(100% - 28px, 860px); margin-top: 28px; } h1 { font-size: 1.65rem; } }
