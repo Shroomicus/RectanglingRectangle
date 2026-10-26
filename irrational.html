@@ -7,15 +7,34 @@
 	<link rel="stylesheet" href="style.css">
 </head>
 <body>
-	<main>
-	</main>
+	<main style = "margin: 10px 20px 20px;">
+    <div class="control">
+      <label for="scale-x">Width scale (x)</label>
+      <input id="scale-x" type="range" min="0.25" max="4" step="0.05" value="1">
+      <input id="num-x" type="number" min="0.01" step="any" value="1" aria-label="Width scale value">
+    </div>
+
+    <div class="control">
+      <label for="scale-y">Height scale (y)</label>
+      <input id="scale-y" type="range" min="0.25" max="4" step="0.05" value="1">
+      <input id="num-y" type="number" min="0.01" step="any" value="1" aria-label="Height scale value">
+    </div>
+
+    <label class="control">
+      <input id="show-dec" type="checkbox">
+      Show decimal estimates
+    </label>
+    <button id="zoom-in" type="button">+</button>
+    <button id="zoom-out" type="button">−</button>
+    <button id="fit-view" type="button">Fit</button>
+  </main>
 
 	<div id="rect-display" aria-label="Irrational rectangle construction"></div>
 
+	<footer>Irrational Rectangle Construction · Ivy Lyra</footer>
+
 	<script src="node_modules/konva/konva.min.js"></script>
-	<script src="rectDisplay.js"></script>
+  <script src="rectDisplay.js"></script>
 	<script src="irrational.js"></script>
 </body>
-
-
-<footer>Irrational Rectangle Construction · Ivy Lyra</footer>
+</html>

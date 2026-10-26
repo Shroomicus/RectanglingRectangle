@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Irrational Rectangle Construction</title>
+	<link rel="stylesheet" href="style.css">
+</head>
+<body>
+	<main style="margin: 10px 20px 20px;">
+    <div class="control">
+      <label for="area">Total area</label>
+      <input id="area" type="number" min="0" step="any" value="1" aria-label="Total area">
+    </div>
+
+    <div class="control">
+      <button id="calculate" type="button">Calculate</button>
+      <button id="stop" type="button" disabled>Stop</button>
+    </div>
+
+    <div class="control">
+      <label for="speed">Speed</label>
+      <input id="speed" type="range" min="0" max="100" step="1" value="60">
+      <output id="speed-out"></output>
+    </div>
+
+    <button id="zoom-in" type="button">+</button>
+    <button id="zoom-out" type="button">−</button>
+    <button id="fit-view" type="button">Fit</button>
+  </main>
+
+  <div id="rect-display" aria-label="Rectangle construction test"></div>
+
+  <section id="log-wrap">
+    <header>Log <button id="clear-log" type="button">Clear</button></header>
+    <div id="log" role="log" aria-live="polite"></div>
+  </section>
+
+	<footer>Irrational Rectangle Construction · Ivy Lyra</footer>
+
+	<script src="node_modules/konva/konva.min.js"></script>
+  <script src="rectDisplay.js"></script>
+	<script src="testRect.js"></script>
+</body>
+</html>
