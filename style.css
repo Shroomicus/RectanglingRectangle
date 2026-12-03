@@ -38,3 +38,15 @@ footer { margin-top: 48px; padding-top: 16px; color: #57606a; border-top: 1px so
 .result {
   color: #116329;
 }
+
+/* Chrome, Safari, Edge, Opera */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Firefox */
+input[type="number"] {
+  -moz-appearance: textfield;
+}

@@ -9,7 +9,7 @@ const logEl = document.getElementById("log");
 const display = new RectDisplay("rect-display", { bounds: { width: 1, height: 1 } });
 
 // Logger
-function log(msg, level = "info") {            // level: info | result | warn | error
+function log(msg, level = "info") { // level: info | result | warn | error
   const row = document.createElement("div");
   row.className = level;
   // const t = document.createElement("span");
@@ -36,15 +36,14 @@ showSpeed();
 
 // Algorithm Speed Limitng
 
-let runId = 0;                                  // bumping this cancels the current run
+let runId = 0;
 class Cancelled extends Error {}
 function makeApi(area, id) {
   const alive = () => { if (id !== runId) throw new Cancelled(); };
 
   let lastYield = performance.now();
 
-  // Pause for the current speed setting. In instant mode, only yield to the
-  // browser about once per frame, so a fast search isn't capped at 60 steps/s.
+  // Pause for the current speed setting. In instant mode, only yield to the browser about once per frame, so search isn't capped at 60 steps/s.
   const step = async () => {
     alive();
     const ms = stepDelay();
@@ -71,13 +70,11 @@ function makeApi(area, id) {
     log,
     step,
     breathe,
-    // Each of these changes the display, then waits one step.
     async place(rect) { alive(); const rid = display.add(rect); await step(); return rid; },
     async update(rid, patch) { alive(); display.update(rid, patch); await step(); },
     async remove(rid) { alive(); display.remove(rid); await step(); },
     clear() { alive(); display.clear(); },
 
-    // Change the outer rectangle (model units). Default is a square of side √area.
     setBounds(w, h) { alive(); display.setBounds(w, h); },
   };
 }
@@ -89,12 +86,12 @@ async function calculate() {
     return;
   }
 
-  const id = ++runId;                           // cancels any run still in progress
+  const id = ++runId;
   const api = makeApi(area, id);
   const side = Math.sqrt(area);
 
   display.clear();
-  display.setBounds(side, side);                // assumption: square outer region
+  display.setBounds(side, side);
   display.fit();
 
   calcBtn.disabled = true;
@@ -116,18 +113,16 @@ async function calculate() {
 
 calcBtn.addEventListener("click", calculate);
 stopBtn.addEventListener("click", () => {
-  runId++;                                      // current run throws Cancelled at its next step
+  runId++;
   calcBtn.disabled = false;
   stopBtn.disabled = true;
 });
 
-// Uncaught errors show up in the log for debugging
 window.addEventListener("error", (e) => log(`Uncaught: ${e.message}`, "error"));
 window.addEventListener("unhandledrejection", (e) => {
   if (!(e.reason instanceof Cancelled)) log(`Unhandled: ${e.reason}`, "error");
 });
 
-// ====================== the algorithm ======================
 const MIN_RECTS = 7;
 const MIN_AREA_FOR_7_SHAPES = 120;   // smallest number with >= 13 divisors (d(120) = 16 -> 8 shapes)
 const ANIMATE_SEARCH = true;         // true: show every placement and backtrack. false: search silently, then replay the solution.
@@ -143,7 +138,6 @@ function divisorsOf(n) {             // ascending
   return small.concat(large.reverse());
 }
 
-// Distinct shapes of area a, as unordered pairs (w <= h). 3x40 and 40x3 are the same shape.
 function shapesOf(a) {
   return divisorsOf(a).filter((w) => w * w <= a).map((w) => ({ w, h: a / w }));
 }
@@ -276,3 +270,54 @@ async function runAlgorithm(area, api) {
 
   api.log(`No tiling exists for area ${area} with ${MIN_RECTS}+ pairwise-different integer rectangles of equal area.`, "warn");
 }
+
+// Set up input arrows to step to the next valid area (>= 840) with >= 7 distinct shapes.
+function isValidArea(area) {
+  const divs = divisorsOf(area);
+  if (divs.length < MIN_RECTS) return false;
+  const minTotal = MIN_RECTS * MIN_AREA_FOR_7_SHAPES;
+  if (area < minTotal) return false;
+  const cands = [];
+  for (const n of divs) {
+    if (n < MIN_RECTS) continue;
+    const a = area / n;
+    const all = shapesOf(a);
+    if (all.length < n) continue;
+    for (const P of divs) {
+      if (P * P > area) break;
+      const Q = area / P;
+      const fit = all.filter((s) => s.w <= P && s.h <= Q);
+      if (fit.length >= n) cands.push({ n, a, P, Q, shapes: fit });
+    }
+  }
+  if (cands.length === 0) return false;
+  return true;
+}
+
+const input = document.getElementById("area");
+
+document.getElementById("area-prev").addEventListener("click", () => {
+  let a = parseInt(input.value, 10);
+  if (isNaN(a) || a <= MIN_RECTS * MIN_AREA_FOR_7_SHAPES) {
+    a = MIN_RECTS * MIN_AREA_FOR_7_SHAPES;
+  } else {
+    a--;
+    while (isValidArea(a) === false) {
+      a--;
+    }
+  }
+  input.value = a;
+});
+
+document.getElementById("area-next").addEventListener("click", () => {
+  let a = parseInt(input.value, 10);
+  if (isNaN(a) || a < MIN_RECTS * MIN_AREA_FOR_7_SHAPES) {
+    a = MIN_RECTS * MIN_AREA_FOR_7_SHAPES;
+  } else {
+    a++;
+    while (isValidArea(a) === false) {
+      a++;
+    }
+  }
+  input.value = a;
+});
