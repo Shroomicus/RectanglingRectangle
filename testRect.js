@@ -124,10 +124,10 @@ window.addEventListener("unhandledrejection", (e) => {
 });
 
 const MIN_RECTS = 7;
-const MIN_AREA_FOR_7_SHAPES = 120;   // smallest number with >= 13 divisors (d(120) = 16 -> 8 shapes)
-const ANIMATE_SEARCH = true;         // true: show every placement and backtrack. false: search silently, then replay the solution.
+const MIN_AREA_FOR_7_SHAPES = 120; // smallest number with >= 13 divisors (d(120) = 16 -> 8 shapes)
+const ANIMATE_SEARCH = true; // true: show every placement and backtrack. false: search silently, then replay the solution.
 
-function divisorsOf(n) {             // ascending
+function divisorsOf(n) { // ascending
   const small = [], large = [];
   for (let i = 1; i * i <= n; i++) {
     if (n % i === 0) {
