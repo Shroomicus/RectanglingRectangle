@@ -142,6 +142,16 @@ function shapesOf(a) {
   return divisorsOf(a).filter((w) => w * w <= a).map((w) => ({ w, h: a / w }));
 }
 
+// Every (piece, orientation) that fits the outer rectangle, at all. 
+function buildOptions(pieces, P, Q) {
+  const options = [];
+  pieces.forEach(({ w, h }, piece) => {
+    if (w <= P && h <= Q) options.push({ piece, cw: w, ch: h });
+    if (w !== h && h <= P && w <= Q) options.push({ piece, cw: h, ch: w });
+  });
+  return options;
+}
+
 /**
  * Tile a P x Q rectangle (P <= Q) with n pairwise-different shapes, all of equal area.
  * Search space: x runs along P, y along Q. Each step fills the lowest-leftmost empty
@@ -150,62 +160,160 @@ function shapesOf(a) {
  * long side is horizontal.
  */
 async function searchTiling(P, Q, shapes, n, api) {
-  const top = new Array(P).fill(0); // filled height of each column
-  const used = new Array(shapes.length).fill(false);
+  const DEAD = 0, ALIVE = 1, SOLVED = 2;
+
+  // Organizing by longest pieces
+  const orgShapes = shapes.map(({w, h}) => ({w, h})).sort((a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h));
+  const minSide = orgShapes.map((s) => Math.min(s.w, s.h))
+  const options = buildOptions(orgShapes, P, Q); // every (piece, orientation) that fits the outer rectangle
+
+  // Build search state
+  const skyline = new Int32Array(P); // filled height of each column
+  const used = new Uint8Array(shapes.length); // which pieces have been used
   const placed = []; // display rects of the current partial tiling
+  const frames = Array.from({ length: n+1 }, makeFrame); // search state at each depth
+
   let nodes = 0;
+  let cornerPiece = -1; // piece in bottom left corner
   let lastBreath = performance.now();
 
-  async function rec() {
-    let x0 = 0; // lowest column, leftmost on ties
-    for (let i = 1; i < P; i++) if (top[i] < top[x0]) x0 = i;
-    const y0 = top[x0];
-    if (y0 === Q) return true; // every column full: tiled (areas add up exactly)
+  let found = false;
+  const start = findGap(frames[0]);
+  
+  if (start == SOLVED) {
+    found = true;
+  } else if (start == ALIVE) {
+    found = await search();
+  }
 
-    let run = 1; // width of the flat gap starting at x0
-    while (x0 + run < P && top[x0 + run] === y0) run++;
+  return { found, placed: found ? placed.map((r) => ({ ...r })) : null, nodes };
 
-    for (let s = 0; s < shapes.length; s++) {
-      if (used[s]) continue;
-      const { w, h } = shapes[s];
-      const orientations = w === h ? [[w, h]] : [[w, h], [h, w]];
+  // Iterative depth-first search
+  async function search() {
+    let depth = 0;
 
-      for (const [cw, ch] of orientations) { // cw across P, ch along Q
-        if (cw > run || y0 + ch > Q) continue;
+    while (depth >= 0) {
+      const frame = frames[depth];
+      if (frame.piece) await retract(frame); // remove previous attempt
 
-        const rect = {
-          x: y0, y: x0, // transposed for display
-          width: { v: ch, exact: String(ch) },
-          height: { v: cw, exact: String(cw) },
-          color: `hsl(${Math.round((360 * s) / shapes.length)} 70% 60%)`,
-        };
+      const option = nextOption(frame, depth);
+      if (!option) { depth--; continue; } // backtrack
 
-        for (let i = x0; i < x0 + cw; i++) top[i] += ch;
-        used[s] = true;
-        placed.push(rect);
-        nodes++;
+      await place(frame, option, depth);
 
-        let id = null;
-        if (ANIMATE_SEARCH) id = await api.place(rect);
-        else if ((nodes & 1023) === 0 && performance.now() - lastBreath > 30) {
-          await api.breathe();
-          lastBreath = performance.now();
-        }
-        if (nodes % 500000 === 0) api.log(`  ...${nodes.toLocaleString()} placements tried`);
-
-        if (await rec()) return true; // solution
-
-        placed.pop(); // backtrack
-        used[s] = false;
-        for (let i = x0; i < x0 + cw; i++) top[i] -= ch;
-        if (ANIMATE_SEARCH) await api.remove(id);
-      }
+      const status = findGap(frames[depth + 1]);
+      if (status === SOLVED) return true;
+      if (status === ALIVE) depth++;
+      // DEAD: next iteration will retract and try again
     }
     return false;
   }
 
-  const found = await rec();
-  return { found, placed: found ? placed.map((r) => ({ ...r })) : null, nodes };
+  // First untried option that fits the current gap, or null.
+  function nextOption(frame, depth) {
+    for (let i = frame.nextOption; i < options.length; i++) {
+      const option = options[i];
+      const fits = !used[option.piece] && option.cw <= frame.gapWidth && frame.gapY + option.ch <= Q;
+      if (!fits || isMirrorImage(option, frame, depth)) continue;
+
+      frame.nextOption = i + 1;
+      return option;
+    }
+    return null;
+  }
+
+  // checks for mirror-image solutions and rejects them, just like corner-piece
+  function isMirrorImage(option, frame, depth) {
+    if (depth === 0) return false; // corner piece is already checked
+    if (option.piece >= cornerPiece) return false;
+
+    const atLeft = frame.gapX === 0;
+    const atBottom = frame.gapY === 0;
+    const atRight = frame.gapX + option.cw === P;
+    const atTop = frame.gapY + option.ch === Q;
+
+    const inAnotherCorner = (atLeft && atTop) || (atRight && atBottom) || (atRight && atTop);
+    return inAnotherCorner;
+  }
+
+  async function place(frame, option, depth) {
+    raiseSkyline(frame.gapX, option.cw, option.ch);
+    used[option.piece] = 1;
+    frame.piece = option;
+    if (depth === 0) cornerPiece = option.piece;
+
+    const rect = toDisplayRect(option, frame);
+    placed.push(rect);
+    nodes++;
+
+    if (ANIMATE_SEARCH) {
+      frame.drawId = await api.place(rect);
+    } else if ((nodes & 1023) === 0 && performance.now() - lastBreath > 30) {
+      await api.breathe();                          // let the UI stay responsive
+      lastBreath = performance.now();
+    }
+    if (nodes % 500000 === 0) api.log(`  ...${nodes.toLocaleString()} placements tried`);
+  }
+
+  async function retract(frame) {
+    const { piece } = frame;
+    raiseSkyline(frame.gapX, piece.cw, -piece.ch);
+    used[piece.piece] = 0;
+    placed.pop();
+    if (ANIMATE_SEARCH) await api.remove(frame.drawId);
+    frame.piece = null;
+  }
+
+  function raiseSkyline(x, w, amount) {
+    for (let i = x; i < x + w; i++) skyline[i] += amount;
+  }
+
+  // finds the lowest leftmost gap and rejects dead pits that cannot be filled by any remaining piece.
+  function findGap(frame) {
+    const narrowest = narrowestUnused();
+    let best = { x: -1, y: Q, width: 0 };
+
+    for (let i = 0; i < P; ) {
+      const height = skyline[i];
+      let end = i + 1;
+      while (end < P && skyline[end] === height) end++;
+      const width = end - i;
+      if (height < Q) {
+        // reject pit with walls on both sides and that is too narrow
+        const wallLeft = i === 0 || skyline[i - 1] > height;
+        const wallRight = end === P || skyline[end] > height;
+        if (wallLeft && wallRight && width < narrowest) return DEAD;
+        if (height < best.y || (height === best.y && width < best.width)) {
+          best = { x: i, y: height, width };
+        }
+      }
+      i = end;
+    }
+    if (best.x < 0) return SOLVED; // no gaps found
+    frame.gapX = best.x;
+    frame.gapY = best.y;
+    frame.gapWidth = best.width;
+    frame.nextOption = 0;
+    return ALIVE;
+  }
+    
+
+  function narrowestUnused() {
+    let min = Infinity;
+    for (let i = 0; i < used.length; i++) {
+      if (!used[i]) min = Math.min(min, minSide[i]);
+    }
+    return min;
+  }
+
+  function toDisplayRect(option, frame) {
+    return { x: frame.gapY, y: frame.gapX, width: { v: option.ch, exact: String(option.ch) }, height: { v: option.cw, exact: String(option.cw) }, color: `hsl(${Math.round((360 * option.piece) / orgShapes.length)} 70% 60%)`};
+  }
+}
+
+// Search state at given depth
+function makeFrame() {
+  return { gapX: 0, gapY: 0, gapWidth: 0, nextOption: 0, piece: null, drawId: null };
 }
 
 async function runAlgorithm(area, api) {
