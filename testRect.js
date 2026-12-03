@@ -150,19 +150,19 @@ function shapesOf(a) {
  * long side is horizontal.
  */
 async function searchTiling(P, Q, shapes, n, api) {
-  const top = new Array(P).fill(0);              // filled height of each column
+  const top = new Array(P).fill(0); // filled height of each column
   const used = new Array(shapes.length).fill(false);
-  const placed = [];                             // display rects of the current partial tiling
+  const placed = []; // display rects of the current partial tiling
   let nodes = 0;
   let lastBreath = performance.now();
 
   async function rec() {
-    let x0 = 0;                                  // lowest column, leftmost on ties
+    let x0 = 0; // lowest column, leftmost on ties
     for (let i = 1; i < P; i++) if (top[i] < top[x0]) x0 = i;
     const y0 = top[x0];
-    if (y0 === Q) return true;                   // every column full: tiled (areas add up exactly)
+    if (y0 === Q) return true; // every column full: tiled (areas add up exactly)
 
-    let run = 1;                                 // width of the flat gap starting at x0
+    let run = 1; // width of the flat gap starting at x0
     while (x0 + run < P && top[x0 + run] === y0) run++;
 
     for (let s = 0; s < shapes.length; s++) {
@@ -170,11 +170,11 @@ async function searchTiling(P, Q, shapes, n, api) {
       const { w, h } = shapes[s];
       const orientations = w === h ? [[w, h]] : [[w, h], [h, w]];
 
-      for (const [cw, ch] of orientations) {     // cw across P, ch along Q
+      for (const [cw, ch] of orientations) { // cw across P, ch along Q
         if (cw > run || y0 + ch > Q) continue;
 
         const rect = {
-          x: y0, y: x0,                          // transposed for display
+          x: y0, y: x0, // transposed for display
           width: { v: ch, exact: String(ch) },
           height: { v: cw, exact: String(cw) },
           color: `hsl(${Math.round((360 * s) / shapes.length)} 70% 60%)`,
@@ -193,9 +193,9 @@ async function searchTiling(P, Q, shapes, n, api) {
         }
         if (nodes % 500000 === 0) api.log(`  ...${nodes.toLocaleString()} placements tried`);
 
-        if (await rec()) return true;            // solution
+        if (await rec()) return true; // solution
 
-        placed.pop();                            // backtrack
+        placed.pop(); // backtrack
         used[s] = false;
         for (let i = x0; i < x0 + cw; i++) top[i] -= ch;
         if (ANIMATE_SEARCH) await api.remove(id);
