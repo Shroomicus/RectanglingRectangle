@@ -59,6 +59,134 @@
 				<tr><td>10-End</td><td>Write-up and tool</td><td>Document the work and create a tool that shows why certain parameter ranges cannot work within a chosen lower limit.</td></tr>
 			</tbody>
 		</table>
+
+		<h2>Work</h2>
+		<ol>
+			<li>Scaling Solution Visualizer: <a href="irrational.html" target="_blank" rel="noreferrer">Link</a></li>
+			<li>Brute Force Tester: <a href="testrect.html" target="_blank" rel="noreferrer">Link</a></li>
+			<li>Codebase: <a href="https://github.com/Shroomicus/RectanglingRectangle" target="_blank" rel="noreferrer">Link</a></li>
+		</ol>
+
+		<h2>Proof of Brute Force Algorithm</h2>
+		<h3>Step 1: Defining The Search Space</h3>
+		<p>
+			First, I'll be putting some limitations on the problem actually being solved by the brute force algorithm. The first limitation
+			is that the rectangles must have rational side lengths. This can be extended to say there is a solution with integer side lengths. This is
+			because if we were to have a solution with rational side lengths, we can multiply all side lengths by the least common multiple of the
+			denominators of the side lengths to get a solution with integer side lengths. Multiplying every side length by the same constant
+			factor keeps equal areas equal and different perimeters different, and it does not change the fact that the rectangles tile a larger rectangle.
+		</p>
+		<p>
+			That being said, the search space can be defined as follows. We are looking for an outer rectangle with side lengths <code>w</code> and <code>h</code>,
+			where <code>w</code> and <code>h</code> are integers. We are also looking for a set of <code>n</code> inner rectangles with side lengths <code>w<sub>i</sub></code>
+			and <code>h<sub>i</sub></code>, where <code>w<sub>i</sub></code> and <code>h<sub>i</sub></code> are integers, and every inner rectangle has the same area
+			<code>a</code>. The perimeter of each inner rectangle must be different, and all inner rectangles must tile the outer rectangle
+			without gaps or overlaps, so the outer area is exactly <code>n &middot; a</code>.
+		</p>
+		<p>
+			For this problem, different perimeters means different shapes, nothing else. For a fixed area <code>a</code>, a rectangle with sides <code>w</code> and <code>h</code> has
+			perimeter <code>2(w + h)</code>. Two rectangles with the same area and the same perimeter have the same <code>w + h</code> and the same <code>w &middot; h</code>,
+			so they have the same pair of side lengths. Therefore "different perimeters" is exactly the same condition as "pairwise non-congruent", and the algorithm only needs
+			to track which distinct shapes (<code>w &times; h</code> with <code>w &le; h</code>) have been used. Rotating a rectangle does not make it a new shape.
+		</p>
+ 
+		<h3>Step 2: Defining The Constraints</h3>
+		<p>
+			We'll be basing the initial constraints based on work done by Brand on his puzzle site. This requires us to state another requirement for our solution,
+			being that it is non-decomposable. A tiling is <em>decomposable</em> if some group of two or more of its rectangles tiles a smaller rectangle by themselves.
+			That smaller rectangle with its group is itself a valid solution with fewer rectangles, so every decomposable solution contains a non-decomposable one.
+			Our algorithm will not necessarily check for this, but it is how we define the "minimum solution": any bound that holds for every non-decomposable solution
+			also holds for every solution, so we can use those bounds to limit our search space.
+		</p>
+		<p>
+			The first constraint is that any solution must have at least 7 rectangles, as said by Brand: there are no non-decomposable tilings of <code>N</code> rectangles for <code>N</code> &lt; 7.
+			Each rectangle must have a different shape, so the inner area <code>a</code> must have at least 7 distinct shapes. A number <code>a</code> has
+			<code>&lceil;d(a) / 2&rceil;</code> distinct shapes, where <code>d(a)</code> is its number of divisors, so 7 shapes needs <code>d(a) &ge; 13</code>. The smallest
+			such <code>a</code> is 120 (which has 16 divisors and so 8 shapes). Therefore the inner area must be at least 120, and the outer rectangle must have an area of at least
+			7 &times; 120 = 840.
+		</p>
+		<p>
+			The second constraint, being a sort of extension of the first, is that for any outer area <code>A</code> given to the algorithm, it considers every divisor <code>n</code> of
+			<code>A</code> with <code>n</code> &ge; 7 as a possible number of rectangles. The inner area is then <code>a = A / n</code>, and it must have at least <code>n</code> distinct shapes.
+		</p>
+		<p>
+			The third constraint is that the outer rectangle must be able to hold the pieces. For each divisor <code>P</code> of <code>A</code> with <code>P &le; &radic;A</code>, the outer rectangle
+			is <code>P &times; Q</code> with <code>Q = A / P</code>, and only shapes whose shorter side is at most <code>P</code> and whose longer side is at most <code>Q</code> can be used. There
+			must still be at least <code>n</code> of them. Each surviving <code>(n, P, Q)</code> triple is one "setup" that gets searched.
+		</p>
+ 
+		<h3>Step 3: The Algorithm</h3>
+		<p>
+			This project was originally using a simple brute-force packing algorithm, but has since shifted to a skyline packing algorithm.
+		</p>
+		<p>
+			The skyline algorithm builds the tiling one rectangle at a time, always working on the lowest unfilled part of the outer rectangle.
+			Orient the outer rectangle as <code>P &times; Q</code> with <code>P &le; Q</code>. The columns run across <code>P</code>, and each column
+			can be filled to a height of at most <code>Q</code>. The state of the search is a single array of length <code>P</code>, called the skyline,
+			where <code>skyline[x]</code> is how far column <code>x</code> has been filled so far. It starts as all zeros, and the tiling is complete
+			when every entry equals <code>Q</code>. (The visualizer draws everything transposed so that the long side is horizontal.)
+		</p>
+		<p>Each step of the search does the following:</p>
+		<ol>
+			<li>Scan the skyline for its lowest <em>gap</em>: a maximal run of neighbouring columns that all share the same height, which is below <code>Q</code>. If several gaps tie for lowest, the narrowest one is chosen.</li>
+			<li>Try each unused rectangle in each of its two orientations. A rectangle is allowed if it is no wider than the gap and its height does not poke above <code>Q</code>.</li>
+			<li>Place it with its bottom-left corner at the left end of the gap, and raise the skyline over its columns by its height.</li>
+			<li>Repeat on the new skyline. If no rectangle fits the gap, undo the most recent placement (backtrack) and try that step's next option.</li>
+		</ol>
+		<p>
+			For example, with <code>P = 8</code>, <code>Q = 6</code>, and one 3-wide, 4-tall piece placed in the corner, the skyline is
+			<code>[4, 4, 4, 0, 0, 0, 0, 0]</code>:
+		</p>
+			<pre>
+			row 6 |. . . . . . . .|
+			row 5 |. . . . . . . .|
+			row 4 |# # # . . . . .|
+			row 3 |# # # . . . . .|
+			row 2 |# # # . . . . .|
+			row 1 |# # # . . . . .|
+					0 1 2 3 4 5 6 7   &lt;- columns
+			
+			lowest gap: columns 3 to 7 (width 5) at height 0.
+			The next piece goes with its bottom-left corner at column 3
+			and may be at most 5 wide.
+			</pre>
+		<h4>Correctness:</h4>
+		<p>
+			Take the left end of the lowest gap. The cell directly below it is already filled
+			(or it is the floor), and the cell to its left is filled because the neighbouring column is taller (or it is the wall). So in any
+			complete tiling, the rectangle covering that cell must have its bottom-left corner exactly there. The algorithm therefore tries every
+			rectangle that could possibly go in that spot, and no valid tiling is skipped. Since every cell is covered by exactly one rectangle and the
+			order of filling is fixed by the skyline, each tiling corresponds to exactly one sequence of placements, so nothing is searched twice.
+			The same argument works for any lowest gap, which is why breaking ties by choosing the narrowest one is allowed.
+		</p>
+		<h4>Implementation:</h4>
+		<p>
+			The search is an iterative depth-first search with one <em>frame</em> per depth (at most <code>n</code> deep). A frame
+			stores the gap being filled and the index of the next option to try, so backtracking is just subtracting the height back off the skyline and
+			moving to the next option. Each node costs one <code>O(P)</code> scan of the skyline, plus the pruning checks below.
+		</p>
+ 
+		<h3>Step 4: Pruning</h3>
+		<p>
+			Plain skyline search is still exponential, so the algorithm throws away branches that provably cannot be completed. Because the pieces tile the
+			rectangle exactly, a gap that can never be filled means the whole branch is dead. None of these rules removes a real solution:
+		</p>
+		<ul>
+			<li><strong>Narrow pits: </strong> A pit is a gap with a wall or a taller column on both sides. If it is narrower than the narrowest unused rectangle, nothing can fill it.</li>
+			<li><strong>Pit width sums: </strong> The rectangles resting on a pit's floor must exactly span it. So the pit's width must be a sum of distinct unused rectangles, using one side from each, and the other side must still fit under <code>Q</code>. This is a subset-sum check done with a bitset.</li>
+			<li><strong>Column height sums: </strong> The rectangles stacked above any column must reach exactly the top, so <code>Q &minus; skyline[x]</code> must be a sum of distinct unused rectangles' vertical sides. The set of reachable sums is cached by which rectangles are used.</li>
+			<li><strong>Mirror symmetry: </strong> The outer rectangle can be flipped horizontally, vertically, or both, so each tiling appears up to 4 times. Only the copy whose bottom-left piece has the lowest index among the four corner pieces is kept.</li>
+			<li><strong>Fail first ordering: </strong> Rectangles are tried longest-side first, since the awkward elongated ones are hardest to place later when space is tight. This only changes how fast an answer is found / ruled out, not which answers exist or are tested.</li>
+		</ul>
+ 
+		<h3>Step 5: Further Constraints (Not Yet Implemented)</h3>
+		<p>These follow from the same exact-tiling reasoning and would shrink the search further, but they are not in the code yet:</p>
+		<ul>
+			<li><strong>Edge sums: </strong> The bottom edge of the outer rectangle is covered by pieces whose sides sum to exactly <code>P</code>, and the left edge by pieces whose sides sum to exactly <code>Q</code>. If <code>P</code> or <code>Q</code> is not a sum of distinct available sides, the whole setup is impossible and can be discarded before searching.</li>
+			<li><strong>No spanning piece: </strong> If a piece is as wide as the whole outer rectangle (or as tall), the remaining pieces tile a smaller rectangle by themselves, so the solution is decomposable. Smaller solutions are already covered by other setups with fewer pieces, so those orientations can be removed from the search.</li>
+		</ul>
+
+
 		<footer>Lower Bounds for Rectangling a Rectangle · Ivy Lyra</footer>
 	</main>
 </body>
